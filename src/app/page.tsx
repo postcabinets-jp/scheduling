@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import cover from "../../docs/cover.png";
@@ -80,11 +79,6 @@ const features = [
     ]
   }
 ];
-
-export const metadata: Metadata = {
-  title: "Scheduling | POSTCABINETS",
-  description: "Publish a booking page and let people pick a time. 予約ページを公開し、相手に日時を選んでもらうアプリです。",
-};
 
 export default function Home() {
   return (

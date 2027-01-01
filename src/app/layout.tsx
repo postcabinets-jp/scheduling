@@ -9,13 +9,12 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'scheduling — 予約ページをURLで即公開',
-  description:
-    'URLを渡すだけで予約枠を即公開できるOSSスケジューラー。Calendlyの無料オープンソース代替。',
+  title: "Scheduling | POSTCABINETS",
+  description: "Publish a booking page and let people pick a time. 予約ページを公開し、相手に日時を選んでもらうアプリです。",
   openGraph: {
-    title: 'scheduling',
-    description: '予約ページをURLで即公開。Calendlyの無料OSSオルタナティブ。',
-    type: 'website',
+    title: "Scheduling",
+    description: "Publish a booking page and let people pick a time. 予約ページを公開し、相手に日時を選んでもらうアプリです。",
+    type: "website",
   },
 }
 
