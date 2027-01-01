@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
 import { format } from 'date-fns'
 import { ja } from 'date-fns/locale'
 import Link from 'next/link'
@@ -6,7 +6,7 @@ import { CalendarCheck, CheckCircle, Clock, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Booking } from '@/types/database'
 
-type BookingWithEventType = Booking & {
+type BookingWithEventType = Pick<Booking, 'start_at' | 'end_at' | 'meeting_url' | 'cancel_token'> & {
   event_types: { title: string; duration_minutes: number; location_type: string } | null
 }
 
@@ -20,16 +20,17 @@ export default async function BookingConfirmedPage({
   const { username, eventSlug } = await params
   const { bookingId } = await searchParams
 
-  const supabase = await createClient()
+  // The booking ID in the URL is random and only given to the person who booked
+  const supabase = await createAdminClient()
 
   let booking: BookingWithEventType | null = null
   if (bookingId) {
     const { data } = await supabase
       .from('bookings')
-      .select('*, event_types(title, duration_minutes, location_type)')
+      .select('start_at, end_at, meeting_url, cancel_token, event_types(title, duration_minutes, location_type)')
       .eq('id', bookingId)
       .single()
-    booking = data as BookingWithEventType | null
+    booking = data as unknown as BookingWithEventType | null
   }
 
   return (
@@ -41,7 +42,7 @@ export default async function BookingConfirmedPage({
           </div>
 
           <h1 className="text-xl font-semibold text-gray-900 mb-1">予約が確定しました</h1>
-          <p className="text-sm text-gray-500 mb-6">確認メールをご確認ください</p>
+          <p className="text-sm text-gray-500 mb-6">日時を控えておいてください</p>
 
           {booking && (
             <div className="bg-gray-50 rounded-xl p-5 text-left space-y-3 mb-6">
@@ -72,6 +73,11 @@ export default async function BookingConfirmedPage({
           )}
 
           <div className="space-y-2">
+            {booking?.cancel_token && (
+              <Button asChild className="w-full" variant="ghost">
+                <Link href={`/cancel/${booking.cancel_token}`}>この予約をキャンセルする</Link>
+              </Button>
+            )}
             <Button asChild className="w-full" variant="outline">
               <Link href={`/${username}`}>
                 他の予約を見る

@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { BookingCalendar } from '@/components/booking/BookingCalendar'
 import { Clock, MapPin } from 'lucide-react'
 import Link from 'next/link'
@@ -60,13 +60,15 @@ export default async function BookingPage({
   const futureEnd = new Date()
   futureEnd.setDate(now.getDate() + (eventType.future_booking_days ?? 60))
 
-  const { data: existingBookings } = await supabase
+  // Visitors cannot read bookings, so fetch only the busy times on the server
+  const admin = await createAdminClient()
+  const { data: existingBookings } = await admin
     .from('bookings')
     .select('start_at, end_at')
     .eq('host_user_id', profile.id)
     .eq('status', 'confirmed')
-    .gte('start_at', now.toISOString())
-    .lte('end_at', futureEnd.toISOString())
+    .gte('end_at', now.toISOString())
+    .lte('start_at', futureEnd.toISOString())
 
   const questions = eventType.event_type_questions ?? [] as EventTypeQuestion[]
 

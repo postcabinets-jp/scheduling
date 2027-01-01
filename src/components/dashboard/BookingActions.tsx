@@ -43,7 +43,7 @@ export function BookingActions({ bookingId }: { bookingId: string }) {
         <DialogHeader>
           <DialogTitle>予約をキャンセル</DialogTitle>
           <DialogDescription>
-            この予約をキャンセルします。招待者にはメールで通知されます。
+            この予約をキャンセルします。招待者には通知されません。
           </DialogDescription>
         </DialogHeader>
         <div className="py-2">

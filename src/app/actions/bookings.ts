@@ -53,12 +53,30 @@ export async function createBooking(data: {
 
   const { answers, ...bookingData } = parsed.data
 
+  // Take the host and length from the event type, not from the browser
+  const { data: eventType } = await supabase
+    .from('event_types')
+    .select('user_id, duration_minutes')
+    .eq('id', bookingData.event_type_id)
+    .eq('is_active', true)
+    .single()
+  if (!eventType) return { error: '予約メニューが見つかりません' }
+
+  const startAt = new Date(bookingData.start_at)
+  if (startAt <= new Date()) return { error: '過去の日時は予約できません' }
+
   const { data: booking, error } = await supabase
     .from('bookings')
-    .insert(bookingData)
+    .insert({
+      ...bookingData,
+      host_user_id: eventType.user_id,
+      end_at: new Date(startAt.getTime() + eventType.duration_minutes * 60_000).toISOString(),
+    })
     .select()
     .single()
 
+  // 23P01: the database rejects overlapping bookings for the same host
+  if (error?.code === '23P01') return { error: 'この時間は予約が入りました。別の時間を選んでください' }
   if (error) return { error: error.message }
 
   // Insert answers if provided

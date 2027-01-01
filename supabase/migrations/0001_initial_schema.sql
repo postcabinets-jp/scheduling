@@ -2,6 +2,7 @@
 -- Extensions
 -- =========================================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 -- =========================================
 -- Profiles (auth.users の拡張)
@@ -188,7 +189,9 @@ CREATE TABLE bookings (
   notes             TEXT,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CHECK (start_at < end_at)
+  CHECK (start_at < end_at),
+  -- One host cannot have two confirmed bookings at the same time
+  EXCLUDE USING gist (host_user_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (status = 'confirmed')
 );
 
 CREATE INDEX idx_bookings_host_start ON bookings(host_user_id, start_at) WHERE status = 'confirmed';
@@ -255,15 +258,17 @@ CREATE POLICY "teams: owner write"
   ON teams FOR ALL USING (auth.uid() = owner_id);
 CREATE POLICY "team_members: member read"
   ON team_members FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "team_members: admin manage"
-  ON team_members FOR ALL USING (
-    EXISTS (
-      SELECT 1 FROM team_members m
-      WHERE m.team_id = team_id
-        AND m.user_id = auth.uid()
-        AND m.role IN ('owner', 'admin')
-    )
+CREATE FUNCTION public.is_team_admin(target_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM public.teams WHERE id = target_id AND owner_id = auth.uid())
+  OR EXISTS (
+    SELECT 1 FROM public.team_members
+    WHERE team_id = target_id AND user_id = auth.uid() AND role IN ('owner', 'admin')
   );
+$$;
+
+CREATE POLICY "team_members: admin manage"
+  ON public.team_members FOR ALL USING (public.is_team_admin(team_id));
 
 -- =========================================
 -- Webhooks
